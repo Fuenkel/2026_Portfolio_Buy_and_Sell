@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+model User {
+  id           Int              @id @default(autoincrement())
+  loginId      String           @unique
+  passwordHash String
+  name         String
+  birthDate    DateTime?
+  phone        String?
+  email        String?
+  address      String?
+  role         Role             @default(USER)
+  cartItems    CartItem[]
+  reviews      Review[]
+  restocks     RestockRequest[]
+  lock         AuthLock?
+  createdAt    DateTime         @default(now())
+}
+
+model AuthLock {
+  id          Int       @id @default(autoincrement())
+  userId      Int       @unique
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  failCount   Int       @default(0)
+  lockedUntil DateTime?
+  sessionKey  String?
+  updatedAt   DateTime  @updatedAt
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  products Product[]
+}
+
+model Product {
+  id           Int              @id @default(autoincrement())
+  title        String
+  price        Int
+  stock        Int              @default(0)
+  imageUrl     String?
+  isFeatured   Boolean          @default(false) // 추천 상품
+  categoryId   Int
+  category     Category         @relation(fields: [categoryId], references: [id])
+  cartItems    CartItem[]
+  reviews      Review[]
+  restocks     RestockRequest[]
+  createdAt    DateTime         @default(now())
+}
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  quantity  Int      @default(1)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, productId]) // 한 유저당 동일 상품 중복 행 방지
+}
+
+model RestockRequest {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  productId Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, productId])
+}
+
+model Review {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  productId  Int
+  content    String
+  isReported Boolean  @default(false)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product    Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+}
