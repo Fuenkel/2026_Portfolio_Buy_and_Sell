@@ -34,8 +34,15 @@ export function useAuth() {
   }, []);
 
   const logout = useCallback(async () => {
-    await authApi.logout();
-    setUser(null);
+    try {
+      await authApi.logout();
+    } catch (err) {
+      if (!(err instanceof ApiError)) {
+        throw err;
+      }
+    } finally {
+      setUser(null);
+    }
   }, []);
 
   return {
